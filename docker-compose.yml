@@ -1,0 +1,114 @@
+services:
+  customer-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: customer_db
+      MYSQL_USER: customer_user
+      MYSQL_PASSWORD: customer_pass
+      MYSQL_ROOT_PASSWORD: root_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - customer-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  account-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: account_db
+      MYSQL_USER: account_user
+      MYSQL_PASSWORD: account_pass
+      MYSQL_ROOT_PASSWORD: root_pass
+    ports:
+      - "3308:3306"
+    volumes:
+      - account-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  transaction-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: transaction_db
+      MYSQL_USER: transaction_user
+      MYSQL_PASSWORD: transaction_pass
+      MYSQL_ROOT_PASSWORD: root_pass
+    ports:
+      - "3309:3306"
+    volumes:
+      - transaction-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: notification_db
+      MYSQL_USER: notification_user
+      MYSQL_PASSWORD: notification_pass
+      MYSQL_ROOT_PASSWORD: root_pass
+    ports:
+      - "3310:3306"
+    volumes:
+      - notification-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  customer-service:
+    build: ../banking-customer-service
+    environment:
+      DATABASE_URL: mysql+pymysql://customer_user:customer_pass@customer-db:3306/customer_db
+    ports:
+      - "8001:8000"
+    depends_on:
+      customer-db:
+        condition: service_healthy
+
+  account-service:
+    build: ../banking-account-service
+    environment:
+      DATABASE_URL: mysql+pymysql://account_user:account_pass@account-db:3306/account_db
+    ports:
+      - "8002:8000"
+    depends_on:
+      account-db:
+        condition: service_healthy
+
+  transaction-service:
+    build: ../banking-transaction-service
+    environment:
+      DATABASE_URL: mysql+pymysql://transaction_user:transaction_pass@transaction-db:3306/transaction_db
+    ports:
+      - "8003:8000"
+    depends_on:
+      transaction-db:
+        condition: service_healthy
+
+  notification-service:
+    build: ../banking-notification-service
+    environment:
+      DATABASE_URL: mysql+pymysql://notification_user:notification_pass@notification-db:3306/notification_db
+    ports:
+      - "8004:8000"
+    depends_on:
+      notification-db:
+        condition: service_healthy
+
+volumes:
+  customer-db-data:
+  account-db-data:
+  transaction-db-data:
+  notification-db-data:
