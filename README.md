@@ -16,3 +16,8 @@ docker compose up --build
 - Notification Service: `http://localhost:8004/docs`
 
 Each service has its own MySQL database. No service shares tables with another service.
+
+## RabbitMQ and Prometheus
+
+- RabbitMQ UI: `http://localhost:15672` (`guest` / `guest`)
+- Prometheus: `http://localhost:9090`

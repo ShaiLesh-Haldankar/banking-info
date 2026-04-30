@@ -81,31 +81,75 @@ services:
     build: ../banking-account-service
     environment:
       DATABASE_URL: mysql+pymysql://account_user:account_pass@account-db:3306/account_db
+      CUSTOMER_SERVICE_URL: http://customer-service:8000
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: banking.events
     ports:
       - "8002:8000"
     depends_on:
       account-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   transaction-service:
     build: ../banking-transaction-service
     environment:
       DATABASE_URL: mysql+pymysql://transaction_user:transaction_pass@transaction-db:3306/transaction_db
+      ACCOUNT_SERVICE_URL: http://account-service:8000
+      DAILY_TRANSFER_LIMIT: 200000
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: banking.events
     ports:
       - "8003:8000"
     depends_on:
       transaction-db:
+        condition: service_healthy
+      account-service:
+        condition: service_started
+      rabbitmq:
         condition: service_healthy
 
   notification-service:
     build: ../banking-notification-service
     environment:
       DATABASE_URL: mysql+pymysql://notification_user:notification_pass@notification-db:3306/notification_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: banking.events
+      RABBITMQ_QUEUE: notification.events
     ports:
       - "8004:8000"
     depends_on:
       notification-db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - customer-service
+      - account-service
+      - transaction-service
+      - notification-service
 
 volumes:
   customer-db-data:
